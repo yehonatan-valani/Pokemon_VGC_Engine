@@ -1,0 +1,57 @@
+Rotom @ Sitrus Berry
+Ability: Levitate
+Modest Nature
+# Champions stat points: HP 32 / Def 31 / SpA 1 / SpD 1 / Spe 1
+- Thunderbolt
+- Hydro Pump
+- Will-O-Wisp
+- Protect
+
+Kingambit @ Chople Berry
+Ability: Defiant
+Adamant Nature
+# Champions stat points: HP 3 / Atk 32 / Spe 31
+- Kowtow Cleave
+- Sucker Punch
+- Low Kick
+- Protect
+
+Garchomp @ Focus Sash
+Ability: Rough Skin
+Jolly Nature
+# Champions stat points: HP 2 / Atk 32 / Spe 32
+- Earthquake
+- Dragon Claw
+- Poison Jab
+- Rock Tomb
+
+Froslass @ Froslassite
+Ability: Cursed Body
+# Champions mega preview: Mega Active (variant 0)
+# Mega ability: Snow Warning
+Modest Nature
+# Champions stat points: HP 32 / Def 2 / Spe 32
+- Blizzard
+- Shadow Ball
+- Aurora Veil
+- Protect
+
+Aerodactyl @ Aerodactylite
+Ability: Unnerve
+# Champions mega preview: Mega Active (variant 0)
+# Mega ability: Tough Claws
+Jolly Nature
+# Champions stat points: HP 32 / Atk 1 / Def 1 / Spe 32
+- Rock Slide
+- Dual Wingbeat
+- Tailwind
+- Protect
+
+Sneasler @ White Herb
+Ability: Unburden
+Adamant Nature
+# Champions stat points: HP 31 / Atk 1 / Def 32 / Spe 2
+- Close Combat
+- Dire Claw
+- Fake Out
+- Protect
