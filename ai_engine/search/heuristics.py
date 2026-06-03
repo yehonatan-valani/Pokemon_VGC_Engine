@@ -1,4 +1,5 @@
 from core.battle_state import GameState, PokemonState
+from search.simulator import get_winner
 
 # --- משקולות בסיס ---
 WEIGHT_FAINTED = 1000.0      
@@ -96,6 +97,18 @@ def evaluate_speed_control(state: GameState, is_player: bool) -> float:
     return score
 
 def evaluate_state(state: GameState) -> float:
+    # 1. השתלטות (Override): בודקים אם המשחק הוכרע
+    winner = get_winner(state)
+    if winner == "Player":
+        return 10000.0  # ניצחון מוחלט (הכי חשוב)
+    elif winner == "Opponent":
+        return -10000.0 # הפסד מוחלט
+    elif winner == "Mutual_KO":
+        # ב-VGC אנחנו רוצים שה-AI ישאף לניצחון נקי, ולא ייקח סיכונים של התעלפות הדדית.
+        # לכן, גם התעלפות הדדית מקבלת אצלנו בינתיים ציון של הפסד.
+        return -10000.0 
+        
+    # 2. אם המשחק עדיין נמשך, מחשבים נקודות לפי HP, סטטוסים וכו'
     player_score = 0.0
     opponent_score = 0.0
     
@@ -109,7 +122,6 @@ def evaluate_state(state: GameState) -> float:
     for p in state.opponent_bench:
         opponent_score += evaluate_pokemon(p)
         
-    # הפעלה של בקרת המהירות החכמה (החלפנו את הפונקציה הישנה בזו)
     player_score += evaluate_speed_control(state, is_player=True)
     opponent_score += evaluate_speed_control(state, is_player=False)
         

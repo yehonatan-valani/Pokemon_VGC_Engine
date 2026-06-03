@@ -10,9 +10,9 @@ class PokemonState:
     actual_hp: int = 0         # הפוקימונים שלנו במספרים מוחלטים
     speed: int = 100  # מהירות בפועל (כולל חפצים כמו Scarf)
     max_hp: int = 0
-    item: str = "Unknown"
-    ability: str = "Unknown"
-    nature: str = "Unknown"
+    item: str = ""
+    ability: str = ""
+    nature: str = ""
     evs: Dict[str, int] = field(default_factory=lambda: {"hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0})
     boosts: Dict[str, int] = field(default_factory=lambda: {"atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0, "evasion": 0, "accuracy": 0})
     status: str = "Healthy"    # Poison, Burn, Paralysis, etc.
@@ -20,17 +20,19 @@ class PokemonState:
     meta_data: dict = field(default_factory=dict) # שומר את 3 החפצים/יכולות/פיזורים האפשריים
     # --- שדות אגנוסטיים לפורמטים השונים ---
     is_mega: bool = False
-    tera_type: str = "Unknown"
+    tera_type: str = ""
     is_terastallized: bool = False
     is_dynamaxed: bool = False
     is_protected: bool = False
     consecutive_protects: int = 0
+    known_moves: List[str] = field(default_factory=list)
 
     def clone(self):
         return copy.deepcopy(self)
 
 @dataclass
 class GameState:
+    debug_mode: bool = False
     # פוקימונים פעילים על המגרש (Left, Right)
     player_active: List[Optional[PokemonState]] = field(default_factory=lambda: [None, None])
     opponent_active: List[Optional[PokemonState]] = field(default_factory=lambda: [None, None])

@@ -37,6 +37,7 @@ def parse_showdown_team(file_path):
         nature = "Hardy"
         spe_points = 0
         is_mega = False
+        moves = [] # <--- הוספנו רשימת מתקפות
 
         for line in lines[1:]:
             line = line.strip()
@@ -50,6 +51,8 @@ def parse_showdown_team(file_path):
                     spe_points = int(match.group(1))
             elif "Mega Active" in line:
                 is_mega = True
+            elif line.startswith("- "): # <--- תופס את המתקפות של Showdown!
+                moves.append(line.replace("- ", "").strip())
 
         team.append({
             "name": name,
@@ -57,7 +60,8 @@ def parse_showdown_team(file_path):
             "ability": ability,
             "nature": nature,
             "spe_points": spe_points,
-            "is_mega": is_mega
+            "is_mega": is_mega,
+            "known_moves": moves # <--- שומרים את המתקפות למילון
         })
         
     print(f"✅ Successfully loaded {len(team)} Pokemon from your team!")

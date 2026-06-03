@@ -1,5 +1,4 @@
 const express = require('express');
-// הוספנו את Field לכאן כדי שהספרייה תכיר אותו!
 const { calculate, Pokemon, Move, Field } = require('@smogon/calc'); 
 
 const app = express();
@@ -10,21 +9,27 @@ app.post('/calculate_damage', (req, res) => {
         const { gen, attacker, defender, move_name, attacker_crit_boost, is_active_doubles } = req.body;
         const calcGen = gen || 9;
 
+        // עכשיו הפייתון שולח מחרוזות ריקות ("") במקום "Unknown", אז אפשר להעביר ישירות
         const p1 = new Pokemon(calcGen, attacker.name, {
-            level: 50, item: attacker.item, ability: attacker.ability, nature: attacker.nature, status: attacker.status === "Healthy" ? "" : attacker.status.toLowerCase()
+            level: 50, 
+            item: attacker.item, 
+            ability: attacker.ability, 
+            nature: attacker.nature, 
+            status: attacker.status === "Healthy" ? "" : attacker.status.toLowerCase()
         });
 
         const p2 = new Pokemon(calcGen, defender.name, {
-            level: 50, item: defender.item, ability: defender.ability, nature: defender.nature
+            level: 50, 
+            item: defender.item, 
+            ability: defender.ability, 
+            nature: defender.nature
         });
 
-        // יצירת מגרש שמתעדכן דינמית בין Doubles ל-Singles
         const field = new Field({ gameType: is_active_doubles ? 'Doubles' : 'Singles' });
 
         const attackMoveNormal = new Move(calcGen, move_name);
         const attackMoveCrit = new Move(calcGen, move_name, { isCrit: true });
         
-        // העברת ה-field לתוך פונקציית החישוב
         const resultNormal = calculate(calcGen, p1, p2, attackMoveNormal, field);
         const resultCrit = calculate(calcGen, p1, p2, attackMoveCrit, field);
 
@@ -50,11 +55,19 @@ app.post('/calculate_damage', (req, res) => {
             else critChance = 1.0;
         }
 
+        // הפתרון ההכרחי לבאג של סמוגון: מונע קריסה ביצירת מחרוזת הטקסט כשאין נזק
+        let desc = "";
+        try {
+            desc = resultNormal.desc();
+        } catch (descError) {
+            desc = "0 damage (Immunity or failed)";
+        }
+
         res.json({
             normal_rolls_percent: normalRolls,
             crit_rolls_percent: critRolls,
             crit_chance: critChance,
-            description: resultNormal.desc()
+            description: desc
         });
 
     } catch (error) {
@@ -63,11 +76,9 @@ app.post('/calculate_damage', (req, res) => {
     }
 });
 
-// --- נקודת קצה לשליפת נתונים גולמיים על מתקפות מסמוגון ---
 app.post('/move_info', (req, res) => {
     try {
         const { gen, move_name } = req.body;
-        // סמוגון שולף את כל המידע על המתקפה ממסד הנתונים שלו
         const move = new Move(gen || 9, move_name); 
         
         res.json({ 
@@ -75,7 +86,6 @@ app.post('/move_info', (req, res) => {
             target: move.target || "any"
         });
     } catch (error) {
-        // אם המתקפה לא קיימת, נחזיר קדימות רגילה (0)
         res.json({ priority: 0, target: "any" }); 
     }
 });

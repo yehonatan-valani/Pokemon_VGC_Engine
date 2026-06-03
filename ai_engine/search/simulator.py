@@ -43,17 +43,23 @@ def simulate_turn(state: GameState, actions: List[Action]) -> GameState:
         if not attacker or attacker.is_fainted:
             continue 
 
-        # ---> Auto-Redirection <---
-        if target and target.is_fainted:
-            if move_action.target.startswith("opp"):
+       # ---> Auto-Redirection (Smart Targeting) <---
+        # אנחנו צריכים להפנות מחדש גם אם הפוקימון מת, וגם אם המשבצת ריקה מראש (None)
+        if target is None or target.is_fainted:
+            if move_action.target in ["opp_0", "opp_1"]:
                 other_slot = 1 if move_action.target == "opp_0" else 0
-                potential_target = new_state.opponent_active[other_slot] if move_action.is_player else new_state.player_active[other_slot]
+                
+                # מי הצוות שמגן? (אם התוקף הוא שחקן, המגן הוא היריב, ולהפך)
+                defending_team = new_state.opponent_active if move_action.is_player else new_state.player_active
+                potential_target = defending_team[other_slot]
                 
                 if potential_target and not potential_target.is_fainted:
                     target = potential_target
                     log_debug("Redirection", f"{attacker.name}'s attack redirected to {target.name}!")
                 else:
-                    continue # שתי המטרות מתות, מתקפה נכשלת
+                    continue # שתי המשבצות ריקות או מתות - המתקפה נכשלת
+            else:
+                continue # אם זה Target כמו self או ally ואין שם אף אחד, המתקפה נכשלת
         # ----------------------------------------
 
         if not trigger_on_before_move(new_state, attacker, move_action.move_name):
@@ -105,7 +111,16 @@ def simulate_turn(state: GameState, actions: List[Action]) -> GameState:
         except Exception as e:
             log_debug("NodeJS_Calc", f"Failed to calculate damage for {modified_move} - {e}")
         
+        # --- שורת ההגנה הראשונה (אם השרת החזיר null/None בטעות) ---
+        if raw_damage is None:
+            raw_damage = 0.0
+
         actual_damage = trigger_on_damage(new_state, target, raw_damage)
+        
+        # --- שורת ההגנה השנייה (אם פונקציית ה-Hook לא החזירה כלום) ---
+        if actual_damage is None:
+            actual_damage = 0.0
+
         target.hp_percent -= actual_damage
 
         trigger_on_damaged(new_state, attacker, target)
@@ -121,8 +136,15 @@ def simulate_turn(state: GameState, actions: List[Action]) -> GameState:
 
         trigger_on_after_move(new_state, attacker)
 
+        # === העצירה הקשיחה: אם מישהו הפסיד, עוצרים באמצע התור ===
+        if is_game_over(new_state):
+            log_debug("GameOver", "Match ended mid-turn!")
+            break
+
     # 4. אירועי סוף תור (Residuals)
-    trigger_on_residual(new_state)
+    # הרעל וכו' יופעלו אך ורק אם המשחק לא הסתיים!
+    if not is_game_over(new_state):
+        trigger_on_residual(new_state)
 
     return new_state
 
@@ -225,7 +247,10 @@ def _get_pokemon_from_action(state: GameState, action: Action) -> PokemonState |
     return active_team[action.active_slot]
 
 def _get_target_from_action(state: GameState, action: Action) -> PokemonState | None:
-    if action.target == "opp_0":
+    if action.target == "self":
+        active_team = state.player_active if action.is_player else state.opponent_active
+        return active_team[action.active_slot]
+    elif action.target == "opp_0":
         return state.opponent_active[0] if action.is_player else state.player_active[0]
     elif action.target == "opp_1":
         return state.opponent_active[1] if action.is_player else state.player_active[1]
@@ -233,3 +258,21 @@ def _get_target_from_action(state: GameState, action: Action) -> PokemonState | 
         ally_slot = 1 if action.active_slot == 0 else 0
         return state.player_active[ally_slot] if action.is_player else state.opponent_active[ally_slot]
     return None
+
+def is_game_over(state: GameState) -> bool:
+    player_alive = any(p and not p.is_fainted and p.hp_percent > 0 for p in state.player_active + state.player_bench)
+    opp_alive = any(p and not p.is_fainted and p.hp_percent > 0 for p in state.opponent_active + state.opponent_bench)
+    return not player_alive or not opp_alive
+
+def get_winner(state: GameState) -> str:
+    player_alive = any(p and not p.is_fainted and p.hp_percent > 0 for p in state.player_active + state.player_bench)
+    opp_alive = any(p and not p.is_fainted and p.hp_percent > 0 for p in state.opponent_active + state.opponent_bench)
+    
+    if player_alive and not opp_alive: return "Player"
+    if opp_alive and not player_alive: return "Opponent"
+    if not player_alive and not opp_alive: 
+        # חוקי VGC: אין באמת תיקו. אם שני הפוקימונים האחרונים התעלפו במקביל, 
+        # המנצח נקבע לפי Tiebreakers (מי עשה את מתקפת הריקויל, או מי איטי יותר אם שניהם מתו מרעל).
+        return "Mutual_KO" 
+        
+    return "None"
